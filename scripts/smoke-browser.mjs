@@ -59,10 +59,13 @@ async function clickText(label) {
 }
 async function enter(query) {
   await until(() => evaluate("document.querySelector('[data-testid=stChatInput] textarea') && !document.querySelector('[data-testid=stChatInput] textarea').disabled"), "enabled chat input");
+  const previous = await evaluate("document.querySelectorAll('[data-testid=stChatMessage]').length");
   await evaluate("document.querySelector('[data-testid=stChatInput] textarea').focus()");
   await call("Input.insertText", { text: query });
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await until(() => evaluate("document.querySelectorAll('[data-testid=stChatMessage]').length >= " + (previous + 2)),
+    "complete chat turn");
 }
 async function adminPassword() {
   let value = "";
