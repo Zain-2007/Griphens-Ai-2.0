@@ -48,6 +48,12 @@ def intent(value):
         focus = "mcq"
     if "van" in tokens:
         focus = "van"
+    if "endorsement" in tokens or re.search(
+        r"\b(?:add(?:ing)?|new)\b.{0,32}\b(?:vehicle |licen[cs]e )?categor(?:y|ies)\b"
+        r".{0,40}\b(?:existing|current|on my)\b|\badd(?:ing)?\s+(?:a\s+)?(?:new\s+)?(?:vehicle\s+)?category\b",
+        query,
+    ):
+        focus = "endorsement"
     if tokens & {"test"} and tokens & {"retake", "retry", "reappear", "fail", "failed", "failing"}:
         focus = "retest"
     if "renewal" in tokens and "fee" not in tokens and tokens & {"how", "procedure", "bring"}:

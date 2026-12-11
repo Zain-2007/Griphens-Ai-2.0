@@ -16,10 +16,13 @@ CLARIFY = "Which licence type and vehicle category do you mean?"
 SAFETY = "Avoid unverified payment links and offers from agents. Confirm through DLIMS or a licence centre."
 METHODS = ("tfidf", "bm25", "semantic", "hybrid")
 # Scores combine lexical evidence and, when present, semantic retrieval. They are ranking scores.
-MIN_RELEVANCE = 0.23
+MIN_RELEVANCE = 0.33
+LEXICAL_RRF_WEIGHT = 0.75
 LICENCE_DOMAIN = {"licence", "learner", "driving", "permit", "dlims", "renewal", "regular",
                   "duplicate", "elicence", "verification", "tracking", "endorsement", "test",
                   "van", "points", "mcq", "fine", "certificate", "code"}
+OTHER_SUBJECT = re.compile(r"\b(?:registration|insurance|fishing|passport|visa|loans?|tyres?|tires?)\b", re.I)
+OTHER_TARGET = re.compile(r"\b(?:buy|buying|replace|replacement|fee for|insurance premium)\b", re.I)
 TOPIC_TERMS = {
     "procedure": {"steps", "procedure", "apply", "path"},
     "verification": {"verification", "check", "authentic"},
@@ -57,6 +60,7 @@ def _order(scores):
 class Index:
     def __init__(self, dataset, worker=None, cache_path=None):
         self.dataset = dataset
+        self.min_relevance = MIN_RELEVANCE
         self.records = dataset.records
         self.by_id = {r.id: r for r in self.records}
         self.titles = [normalize(r.title) for r in self.records]
@@ -100,7 +104,8 @@ class Index:
         # Reciprocal rank fusion combines rank positions on incomparable score scales.
         lexical_rank = _order(bm25 + char * 1.5)
         semantic_rank = _order(semantic)
-        fusion = 21 * (0.55 / (20 + lexical_rank) + 0.45 / (20 + semantic_rank))
+        fusion = 21 * (LEXICAL_RRF_WEIGHT / (20 + lexical_rank)
+                       + (1 - LEXICAL_RRF_WEIGHT) / (20 + semantic_rank))
         return fusion, lexical, semantic
 
     def _context(self, query, i):
@@ -137,7 +142,7 @@ class Index:
             bonus += 0.05
 
         strict = {"fee", "age", "retest", "document", "elicence", "verification",
-                  "points", "van", "tracking", "mcq"}
+                  "points", "van", "tracking", "mcq", "endorsement"}
         if focus in strict and not topic_body:
             if not (focus == "fee" and query.combined and "combined" in all_tokens):
                 return None
@@ -265,6 +270,11 @@ class Index:
                               "answer" if len(known) == len(replies) else "partial",
                               sources, conflicts, version=version, topic=topic, parts=tuple(replies))
         request = intent(clean)
+        if OTHER_SUBJECT.search(clean) and (
+            not request.tokens & {"driving", "learner", "international", "dlims", "renewal", "regular"}
+            or OTHER_TARGET.search(clean)
+        ):
+            return Answer(REFUSAL, "confidence", version=version)
         if len(request.tokens) <= 8 and topic and re.search(
             r"^(?:and\b|what about\b|aur\b|its\b|also\b|اور)", clean, re.I
         ):
@@ -286,7 +296,7 @@ class Index:
             candidates = self.rank(clean, limit=8, include_historical=historical_query)
         except EmbeddingError:
             candidates = self.rank(clean, method="tfidf", limit=8, include_historical=historical_query)
-        if not candidates or candidates[0].score < MIN_RELEVANCE:
+        if not candidates or candidates[0].score < self.min_relevance:
             return Answer(REFUSAL, "confidence", warning=warnings, version=version)
         top = candidates[0]
         preferred, alternatives, conflict_topic = self.conflicts.for_answer(top.record, request)
@@ -300,8 +310,11 @@ class Index:
             ) if part)
         combined = [Evidence(preferred, score_lookup.get(preferred.id))]
         excluded = {preferred.id, *(record.id for record in alternatives)}
+        card_floor = self.min_relevance if request.focus == "wait" else max(
+            self.min_relevance, top.score * 0.57
+        )
         combined.extend(entry for entry in candidates if entry.record.id not in excluded
-                        and entry.score >= max(MIN_RELEVANCE, top.score * 0.57))
+                        and entry.score >= card_floor)
         sources = tuple(combined[:3])
         evidence = (*sources, *conflicts)
         if any(self.by_id.get(entry.record.id) != entry.record or entry.record.quarantine

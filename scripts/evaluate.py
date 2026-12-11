@@ -33,10 +33,14 @@ def read_queries(path, known_ids):
         if (not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", row["id"])
                 or row["id"] in ids or not row["query"].strip() or len(row["query"]) > 500):
             raise ValueError("Malformed or duplicate practice row.")
+        if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd]", row["query"]):
+            raise ValueError(f"Practice row {row['id']} contains invalid Unicode.")
         if row["language"] not in {"en", "ur", "roman_ur", "roman_ur_misspelled"}:
             raise ValueError("Unrecognized practice language.")
         if not row["type"]:
             raise ValueError("Missing practice row type.")
+        if row["language"] == "ur" and not re.search(r"[\u0600-\u06ff\ufb50-\ufdff\ufe70-\ufeff]", row["query"]):
+            raise ValueError(f"Practice row {row['id']} is marked Urdu but contains no Urdu characters.")
         ids.add(row["id"])
         expected = {value.strip() for value in row["expected_ids"].split(";") if value.strip()}
         if expected - known_ids:
@@ -83,6 +87,9 @@ def measure(index, rows, methods):
         chosen = [e.record.id for e in answer.sources]
         if eligible:
             final.append((chosen, eligible))
+            if row["type"] == "answerable":
+                control["answerable_cases"] += 1
+                control["answerable_hits_at_3"] += bool(eligible.intersection(chosen[:3]))
         statuses = {}
         for method in methods:
             if expected:
@@ -152,7 +159,7 @@ def main():
     parser.add_argument("--queries", type=Path, default=query_path)
     parser.add_argument("--model", choices=("keyword", "gte", "e5"), default="gte")
     parser.add_argument("--output", type=Path, default=ROOT / ".runtime" / "evaluation.json")
-    parser.add_argument("--suite", choices=("practice", "unseen"), default="practice")
+    parser.add_argument("--suite", choices=("practice", "unseen", "holdout"), default="practice")
     args = parser.parse_args()
     started = perf_counter()
     dataset = parse_dataset(read_bytes(args.dataset))

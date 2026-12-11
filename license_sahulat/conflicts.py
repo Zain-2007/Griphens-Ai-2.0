@@ -6,7 +6,7 @@ from .intent import VEHICLES, facets, years
 from .language import normalize
 from .security import mask
 
-MONEY = re.compile(r"(?:\brs\.?\s*|\bpkr\s*)(\d[\d,]*)|(\d[\d,]*)\s*(?:rupees|روپے)\b", re.I)
+MONEY = re.compile(r"(?:\brs\.?\s*|\bpkr\s*)(\d[\d,]*)|(\d[\d,]*)\s*(?:rupees|rupay|rupaye|rupey|روپے)\b", re.I)
 AGE_BEFORE = re.compile(r"\b(\d{2})\s+(?:year|saal)\s+(?:(?:for|liye)\s+)?(.+)", re.I)
 AGE_AFTER = re.compile(r"\b(?:as|is|of)\s+(\d{2})\s+years?\b", re.I)
 AUTHORITY = {"Official": 3, "News": 2, "Secondary": 1, "Blog": 0}
@@ -36,13 +36,13 @@ def _money_claims(record):
     content = record.text
     all_words = set(normalize(content).split()) | title
     if "learner" in title and "fee" in title:
-        # The provided learner records describe competing permit charges.
-        # Historical prices and dated transitions remain historical evidence.
+        # Compare charges stated for a permit or category. An explicit annual
+        # fee is a separate component and a transition may quote multiple eras.
         amounts = _amounts(content)
+        if re.search(r"\b(?:per|every)\s+(?:\d+\s+)?years?\b", content, re.I):
+            return
         if len(amounts) == 1:
             yield Claim(("fee", "learner", (), None, "permit charge"), amounts)
-        elif record.historical and amounts:
-            yield Claim(("fee", "learner", (), None, "permit charge"), amounts[-1:])
         return
 
     if "renewal" in title or "duplicate" in title or "international" in title:

@@ -1,0 +1,15 @@
+id,query,language,expected_ids,type
+H01,What do I do before the theory and road tests for a first licence?,en,L02;L43;L101,answerable
+H02,لرنر لائسنس کی میعاد کتنی ہے؟,ur,L06;L42,answerable
+H03,car duplicet lisense kitne rupay ka hai,roman_ur_misspelled,L75;L128,answerable
+H04,Do vehicle licence fees include a separate courier amount for LTV new regular?,en,L54;L149,answerable
+H05,"I want a new licence category on my current licence, what is the procedure?",en,L96,answerable
+H06,Does Punjab offer learner permits on an official digital platform?,en,L08;L40,answerable
+H07,Car licence 4 yr fees in Punjab,en,L21,answerable
+H08,Can I print a digital licence from DLIMS?,en,L15;L117;L153,answerable
+H09,رنگ روڈ لاہور پر ڈرائیونگ کے جرمانے؟,ur,L32,answerable
+H10,mobile driving lisens centre ka time kab hota hai,roman_ur_misspelled,L115;L116,answerable
+H11,What is the fine for not having a licence in Karachi?,en,,unanswerable
+H12,My question is how to build a guitar from scratch,en,,unanswerable
+H13,Saalana fees for a new ricksha licence,roman_ur,L50;L130,answerable
+H14,I want procedure for an IDP first application with supporting documentation,en,L25;L136;L132,answerable

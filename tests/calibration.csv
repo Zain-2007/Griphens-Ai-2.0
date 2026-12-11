@@ -1,0 +1,19 @@
+id,query,language,expected_ids,type
+C01,Driving school vehicle insurance premium for motorcycle,en,,unanswerable
+C02,Car registration fee notice for new private car,en,,unanswerable
+C03,How do I get a fishing licence in Punjab?,en,,unanswerable
+C04,How much does the fee cost for a replacement passport?,en,,unanswerable
+C05,Is a driving licence required to buy car tyres?,en,,unanswerable
+C06,Dubai motorcycle permit fees,en,,unanswerable
+C07,Does a licence cover a personal loan at the bank?,en,,unanswerable
+C08,UK tourist visa fee,en,,unanswerable
+C09,Determine how old you must be to get a motorcycle learner,en,L03;L18,answerable
+C10,How many months does a learner permit remain in force?,en,L06;L42,answerable
+C11,What does a car duplicate licence cost?,en,L75;L128,answerable
+C12,ھمیں لرنر پرمٹ کے کاغذات بتا دیں,ur,L42;L05,answerable
+C13,What does DLIMS let me do to check an application’s progress?,en,L135,answerable
+C14,HTV + PSV renewal ki fees btao,roman_ur,L68,answerable
+C15,What is the traffic fine for driving without a licence?,en,L30;L45,answerable
+C16,ریکشا کا نیا لائسنس فیس کتنی ہے؟,ur,L50;L130,answerable
+C17,Where do I go for a renewal if I lost the original licence?,en,L71,answerable
+C18,Punjab motorcycle licence costs for the first year,en,L12;L49;L126,answerable

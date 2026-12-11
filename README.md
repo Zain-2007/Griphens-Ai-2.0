@@ -14,6 +14,15 @@ From this directory, use the supplied environments.
 
 Open [localhost:8501](http://127.0.0.1:8501). To install the runtime into a separate Python 3.14 environment, use `requirements-lock.txt`. `requirements-dev.txt` adds test and audit commands. `requirements-embeddings.txt` documents the separate model environment. Use the CPU PyTorch wheel for the embedding environment.
 
+On a new Windows checkout, create the following environments before running the app.
+
+~~~powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+py -3.14 -m venv .venv-gte
+.\.venv-gte\Scripts\python.exe -m pip install -r requirements-embeddings.txt --extra-index-url https://download.pytorch.org/whl/cpu
+~~~
+
 GTE uses the existing local snapshot at revision `a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644`. Its first full index takes several minutes on the competition laptop. Subsequent starts reuse the disk cache. If the worker is unavailable at startup, chat uses TF-IDF. For an explicit keyword-only run, set `GRIPHENS_MODEL=keyword` in `.env`.
 
 ## Admin

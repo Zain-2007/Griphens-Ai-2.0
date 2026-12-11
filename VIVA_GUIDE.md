@@ -30,6 +30,12 @@ License Sahulat finds passages in the organizer’s driving licence CSV. Every f
 4. Open `license_sahulat/versions.py`. Show `replace`, `_activate` and `rollback`. Explain what happens when the new build fails.
 5. Open `scripts/evaluate.py`. Explain how `stats` handles multiple expected IDs and missing labels. Review the three genuine cases in the evaluation report.
 
+## Three observed retrieval errors
+
+- **H03, a misspelled duplicate licence request.** The first run interpreted the query as a standard car licence fee and returned new-car fees. An operation alias and high-confidence spelling normalization now recognize the duplicate scope.
+- **H05, adding a category to an existing licence.** The first run retrieved the steps to get a licence and the combined-category rule. The endorsement intent now requires an endorsement passage for this request.
+- **H13, a misspelled rickshaw fee request.** The first run asked for the vehicle category because it missed “ricksha.” The rickshaw vocabulary now recognizes that spelling, and fee ranking evaluates that category.
+
 ## Possible judge questions
 
 - **Why can two scores differ across algorithms?** BM25 counts matching terms, while cosine measures vector direction. Fusion combines their positions.
