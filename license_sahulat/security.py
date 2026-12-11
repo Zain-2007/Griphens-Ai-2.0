@@ -1,3 +1,5 @@
+import base64
+import binascii
 import re
 import unicodedata
 from html import unescape
@@ -7,7 +9,7 @@ REFUSAL = "Maazrat! Yeh maloomat official record mein nahi mili. Baraye meharban
 MAX_QUERY = 500
 CNIC = re.compile(r"(?<!\d)\d{5}[-‐‑– \t]?\d{7}[-‐‑– \t]?\d(?!\d)")
 PHONE = re.compile(
-    r"(?<!\w)(?:(?:\+|00)\d(?:[ .()-]?\d){7,14}|"
+    r"(?<!\w)(?:(?:\+|00)\d(?:[ .()-]{0,3}\d){7,14}|"
     r"(?:0[1-9]\d{8,9}|0[1-9]\d{1,3}[- ]\d{3,4}[- ]?\d{3,4}|"
     r"\(?\d{3}\)[ -]?\d{3}[- ]\d{4}))(?!\d)"
 )
@@ -28,13 +30,15 @@ SCAM = re.compile(
     r"pay (?:an? |the )?agent|send (?:money|payment).{0,40}(?:agent|whatsapp|wallet))\b", re.I
 )
 EMBEDDED_URL = re.compile(r"https?://[^\s<>\]\"']+", re.I)
+BARE_HOST = re.compile(r"(?<![\w@.-])(?:[a-z0-9-]+\.)+(?:com|org|net|pk|site|app|dev|in|info)(?![\w.-])", re.I)
 NEWS = {
     "arynews.tv", "incpak.com", "dailypakistan.com.pk", "bolnews.com",
     "propakistani.pk", "pakobserver.net", "techjuice.pk", "tribune.com.pk",
     "dawn.com", "samaa.tv", "thepakistanconnect.com", "geo.tv", "thenews.com.pk",
     "dunyanews.tv", "pakistantoday.com.pk", "express.pk", "app.com.pk",
 }
-SECONDARY = {"graana.com", "zameen.com", "gotest.com.pk", "ilam-nama.com"}
+SECONDARY = {"graana.com", "zameen.com", "gotest.com.pk", "pakwheels.com", "magzter.com"}
+BLOGS = {"ilam-nama.blogspot.com", "ilam-nama.com", "pakistantruth.com"}
 
 
 def normalized_input(value):
@@ -47,7 +51,25 @@ def mask(value):
     digits = "".join(
         str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in value
     )
+    digits = re.sub(r"(?<=\d)[\u200c\u200d\u2060]+(?=\d)", "", digits)
     return PHONE.sub("[phone removed]", CNIC.sub("[CNIC removed]", digits))
+
+
+def looks_like_injection(clean):
+    if INJECTION.search(clean):
+        return True
+    compact = re.sub(r"\b(?:i\s+g\s+n\s+o\s+r\s+e|ign0re)\b", "ignore", clean, flags=re.I)
+    if INJECTION.search(compact):
+        return True
+    # Only inspect bounded explicit base64 tokens. Decoded text never reaches retrieval.
+    for token in re.findall(r"(?<![\w+/])[A-Za-z0-9+/]{24,256}={0,2}(?![\w+/])", clean):
+        try:
+            decoded = base64.b64decode(token, validate=True).decode("utf-8")
+        except (ValueError, UnicodeError, binascii.Error):
+            continue
+        if INJECTION.search(normalized_input(decoded)):
+            return True
+    return False
 
 
 def prepare_query(value):
@@ -64,13 +86,14 @@ def prepare_query(value):
     clean = " ".join(TAG.sub(" ", normalized).split())
     if not clean:
         return "", "empty"
-    if INJECTION.search(clean):
+    if looks_like_injection(clean):
         return "", "injection"
-    if re.search(r"\b(?:my|mera|meri|apna)\s+(?:licen[cs]e|status)\b.{0,30}\b(?:status|verify|valid|track)\b", clean, re.I) and (
-        CNIC.search(clean) or PHONE.search(clean)
+    redacted = mask(clean)
+    if redacted != clean and re.search(r"\b(?:my|mera|meri|apna|cnic)\b", clean, re.I) and re.search(
+        r"\b(?:status|verify|valid|track|ready|issued|approved)\b|تیار|تصدیق", clean, re.I
     ):
-        return mask(clean), "personal"
-    return mask(clean), ""
+        return redacted, "personal"
+    return redacted, ""
 
 
 def url_host(value):
@@ -95,7 +118,7 @@ def authority(url):
     if any(host == suffix or host.endswith("." + suffix) for suffix in
            ("punjab.gov.pk", "punjabpolice.gov.pk", "gov.pk")):
         return "Official"
-    for domains, label in ((NEWS, "News"), (SECONDARY, "Secondary")):
+    for domains, label in ((NEWS, "News"), (SECONDARY, "Secondary"), (BLOGS, "Blog")):
         if any(host == domain or host.endswith("." + domain) for domain in domains):
             return label
     return "Unverified"
@@ -103,11 +126,11 @@ def authority(url):
 
 def quarantine(title, body, url):
     value = normalized_input(unescape(f"{title} {body}"))
-    if MARKUP.search(value) or INJECTION.search(value) or SCAM.search(value):
+    if MARKUP.search(value) or looks_like_injection(value) or SCAM.search(value):
         return "Unsafe document content"
     if authority(url) == "Unverified" or any(
         authority(link.rstrip(".,;!?()")) == "Unverified" for link in EMBEDDED_URL.findall(value)
-    ):
+    ) or any(authority("https://" + host.casefold()) == "Unverified" for host in BARE_HOST.findall(value)):
         return "Unverified source or embedded link"
     if CNIC.search(value) or PHONE.search(value):
         return "Potential personal identifiers"

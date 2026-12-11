@@ -6,7 +6,7 @@ from .security import normalized_input
 # Vocabulary describes search topics, never answers or record IDs.
 TERMS = {
     "licence": r"licen[cs]es?|licen[cs]ing|lis[ae]ns|liscen[cs]e|l[ai]sense?|لائس[نں]س",
-    "fee": r"fees?|fi[sz]|charges?|costs?|pais[ae]y?|rup(?:ay|ey|ees?)|rupees?|فیس|روپے|قیمت",
+    "fee": r"fees?|fi[sz]|charges?|costs?|prices?|pais[ae]y?|rup(?:ay|ey|ees?)|rupees?|فیس|روپے|قیمت",
     "motorcycle": r"motorcycles?|motorbikes?|bikes?|motr(?:sai|cy)kal|mo[dt][oa]r\s*(?:cyc|sai)[kl][ae]l|موٹر\s*سائیکل|بائک",
     "car": r"cars?|motor\s+car|کار|موٹر کار",
     "learner": r"learner(?:\s+permit)?|learning\s+permit|l[ae]rn[ae]r|لرنر(?:\s+پرمٹ)?",
@@ -18,16 +18,17 @@ TERMS = {
     "test": r"tests?|exams?|imtehan|ٹیسٹ|امتحان",
     "retest": r"re[\s-]?tests?|dobara\s+(?:test|imt[ei]han)|دوبارہ\s+(?:ٹیسٹ|امتحان)",
     "international": r"international|idp|bain\s+ul\s+aqwami|بین\s+الاقوامی",
-    "verification": r"verif(?:y|ication|ied)|validate|tasdeeq|تصدیق",
+    "verification": r"verif(?:y|ication|ied)|validate|tasdeeq|authentic(?:ity)?|تصدیق",
     "validity": r"valid(?:ity)?|expires?|expiry|expire[ds]|مدت|میعاد|درست",
     "online": r"online|ان\s*لائن|آن\s*لائن",
-    "elicence": r"e[\s-]*licen[cs]e|digital licence|ای\s+لائسنس",
+    "elicence": r"e[\s-]*(?:driving\s+)?licen[cs]e|digital licence|ای\s+لائسنس",
     "procedure": r"procedures?|process|steps?|tareeqa|tarika|طریقہ",
     "new": r"new|first|naya|nai|نیا|نئے|پہلا",
     "regular": r"regular|permanent|مستقل",
     "year": r"years?|yrs?|saal|sal|سال",
     "month": r"months?|mah(?:in[ea])?|maheen[ea]|ماہ|مہین[ےہ]",
     "day": r"days?|din|دن",
+    "week": r"weeks?|haft[aeiy]|ہفت[ےہ]",
     "wait": r"wait(?:ing)?|intez[aa]+r|انتظار",
     "driving": r"driv(?:e|ing)|ڈرائیونگ|چلانے",
     "apply": r"apply|applying|applications?|درخواست",
@@ -35,9 +36,17 @@ TERMS = {
     "ltv": r"l[\s.]?t[\s.]?v|light transport vehicle|ایل ٹی وی",
     "psv": r"p[\s.]?s[\s.]?v|public service vehicle|پی ایس وی",
     "tractor": r"tractors?|ٹریکٹر",
+    "agricultural": r"agriculture|agricultural|farm|farming|زرعی",
+    "commercial": r"commercial|business|کمرشل",
     "rickshaw": r"rickshaws?|رکش[ہے]",
-    "combined": r"combin(?:ed|ation)|both|dono|donon|دونوں",
+    "combined": r"combin(?:e|ed|ation)|both|together|ek saath|dono|donon|دونوں",
+    "tracking": r"track(?:ing)?|application status|درخواست کی حیثیت",
+    "points": r"points?|demerits?|پوائنٹس",
+    "carriage": r"invalid carriage",
     "punjab": r"punjab|پنجاب",
+    "without": r"without|baghair|bina|بغیر",
+    "van": r"vans?|mobile (?:police )?station|موبائل وین",
+    "mcq": r"m[\s.]?c[\s.]?q(?:s)?|multiple choice questions?",
 }
 VARIANTS = re.compile(
     "|".join(rf"(?P<{term}>(?<!\w)(?:{pattern})(?!\w))"
@@ -56,7 +65,7 @@ STOP = set(
 def normalize(value):
     value = normalized_input(value).casefold().translate(URDU)
     value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
-    value = re.sub(r"\be[\s-]*licen[cs]e\b", " elicence ", value)
+    value = re.sub(r"\be[\s-]*(?:driving\s+)?licen[cs]e\b", " elicence ", value)
     value = VARIANTS.sub(lambda match: f" {match.lastgroup} ", value)
     words = tuple(word for word in re.findall(r"[^\W_]+", value) if word not in STOP)
     return " ".join(words)

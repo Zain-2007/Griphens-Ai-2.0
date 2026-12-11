@@ -69,8 +69,14 @@ def test_duplicates_and_dates(records):
         parse_dataset(csv_bytes([replace(records[0], last_updated="2026-02-30")]))
 
 
-def test_app_chat(records, monkeypatch):
-    monkeypatch.setattr("license_sahulat.dataset.read_bytes", lambda _path: csv_bytes(records))
+def test_app_chat(records, monkeypatch, tmp_path):
+    from license_sahulat.service import SearchService
+
+    fixture_path = tmp_path / "fixture.csv"
+    fixture_path.write_bytes(csv_bytes(records))
+    monkeypatch.setattr("license_sahulat.dataset.input_paths", lambda: (fixture_path, None))
+    monkeypatch.setattr("license_sahulat.service.SearchService", lambda: SearchService(tmp_path / "data"))
+    monkeypatch.setenv("GRIPHENS_MODEL", "keyword")
     ui = AppTest.from_file(ROOT / "app.py").run()
     assert not ui.exception
     ui.chat_input[0].set_value("learner permit documents").run()

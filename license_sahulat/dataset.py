@@ -15,7 +15,7 @@ FIELDS = ("id", "title", "text", "source_url", "last_updated", "language")
 UPLOAD_LIMIT = 2 * 1024 * 1024
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,31}")
 REGIONS = {
-    "foreign": r"\b(?:punjab[ ,]+india|indian punjab|india|dubai|uae|saudi(?: arabia)?|united kingdom|canada)\b|دبئی|بھارت",
+    "foreign": r"\b(?:punjab[ ,]+india|indian punjab|india|dubai|uae|saudi(?: arabia)?|united kingdom|canada|united states|usa|australia|qatar|oman|bahrain)\b|دبئی|بھارت",
     "islamabad": r"\b(?:islamabad|islamabadtrafficpolice|ict police)\b|اسلام آباد",
     "sindh": r"\b(?:sindh|karachi)\b|سندھ|کراچی",
     "ring road": r"\b(?:lahore )?ring road\b|رنگ روڈ",
@@ -59,13 +59,15 @@ class Record:
 
     @property
     def jurisdiction(self):
+        if re.search(r"\bpunjab\b", self.text, re.I) and re.search(r"\bmodelled on\b", self.title, re.I):
+            return "punjab"
         place = region(f"{self.title} {url_host(self.source_url)}")
         return region(self.text) if place == "punjab" else place
 
     @property
     def historical(self):
-        return bool(re.search(r"\b(?:old (?:notice|news|fee)|historical|previous fee|before the new)\b",
-                              f"{self.title} {self.text}", re.I))
+        return bool(re.search(r"^\s*(?:old\b|historical\b)", self.title, re.I)
+                    or re.search(r"\b(?:historical|previous fee|before the new)\b", self.text, re.I))
 
 
 @dataclass(frozen=True)
@@ -86,13 +88,7 @@ def read_bytes(path):
 
 
 def input_paths():
-    original = ROOT / "license_kb.csv"
-    original_practice = ROOT / "test_queries.csv"
-    recovered = ROOT / ".runtime" / "recovered"
-    return (
-        original if original.is_file() else recovered / original.name,
-        original_practice if original_practice.is_file() else recovered / original_practice.name,
-    )
+    return ROOT / "license_kb.csv", ROOT / "test_queries.csv"
 
 
 def parse_dataset(raw):
