@@ -5,6 +5,8 @@ import unicodedata
 from html import unescape
 from urllib.parse import urlsplit
 
+from .text_encoding import INVALID_TEXT, repair_mojibake
+
 REFUSAL = "Maazrat! Yeh maloomat official record mein nahi mili. Baraye meharbani DLIMS ya qareebi licence centre se tasdeeq karein."
 MAX_QUERY = 500
 CNIC = re.compile(r"(?<!\d)\d{5}[-‐‑– \t]?\d{7}[-‐‑– \t]?\d(?!\d)")
@@ -42,7 +44,7 @@ BLOGS = {"ilam-nama.blogspot.com", "ilam-nama.com", "pakistantruth.com"}
 
 
 def normalized_input(value):
-    value = unicodedata.normalize("NFKC", value)
+    value = unicodedata.normalize("NFKC", repair_mojibake(value))
     return BIDI_CONTROLS.sub("", value.replace("\u200b", "").replace("\ufeff", ""))
 
 
@@ -76,7 +78,7 @@ def prepare_query(value):
     if not isinstance(value, str) or not 0 < len(value) <= MAX_QUERY:
         return "", "length"
     normalized = normalized_input(unescape(value))
-    if len(normalized) > MAX_QUERY or any(
+    if len(normalized) > MAX_QUERY or INVALID_TEXT.search(normalized) or any(
         unicodedata.category(ch) in {"Cc", "Cs", "Cf"}
         and ch not in "\n\t\r\u200c\u200d" for ch in normalized
     ):
@@ -90,7 +92,7 @@ def prepare_query(value):
         return "", "injection"
     redacted = mask(clean)
     if redacted != clean and re.search(r"\b(?:my|mera|meri|apna|cnic)\b", clean, re.I) and re.search(
-        r"\b(?:status|verify|valid|track|ready|issued|approved)\b|تیار|تصدیق", clean, re.I
+        r"\b(?:status|verify|valid|check|track|ready|issued|approved)\b|تیار|تصدیق", clean, re.I
     ):
         return redacted, "personal"
     return redacted, ""

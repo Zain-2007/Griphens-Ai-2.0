@@ -2,13 +2,10 @@
 
 AIrHack 2026 · 11 December 2026 · Asia/Karachi
 
-- **Level 3 features verified on dataset 70dd6797b156.** The original organizer CSV contains all 154 passages in UTF-8. The 30-question practice CSV resolved all expected IDs. Runtime uses the original files. The provisional PDF-derived index was discarded.
-- **Checks completed.** 48 automated tests passed. Bandit found no unsuppressed issues. The pinned application runtime audit found no known advisories. The broader supplied environment reported four advisories for its inherited `orjson` distribution. See [Security](SECURITY.md).
-- **Retrieval.** Offline CPU GTE and the hybrid index ran on the full original dataset. Practice cards matched an expected source in the first three for all 20 answerable cases. All 26 factual practice answers passed exact citation verification. A 50-case independent suite and a 14-case holdout/regression suite were also run. See [Evaluation](EVALUATION.md).
-- **Deployment.** Streamlit runs on loopback and an ngrok HTTPS tunnel was verified in a separate mobile-sized Chrome session. The public URL is recorded in the local submission sheet. Local admin login and logout were verified. Leave the laptop and tunnel running through the 16:00 judging window.
-- **Update and rollback.** Add/edit, upload validation, version hashing, incremental embedding reuse, atomic activation and rollback passed automated checks. The organizer’s actual v2 file was unavailable at the release check. Activate it from Admin when it arrives.
-- **Remaining submission details.** The four team names are in the local submission sheet. Confirm semesters before sending the official submission. The organizer accepts submissions from 12:00 to 13:00.
+- **Production** · React and Vite are served by FastAPI on port 8501. The same ngrok hostname forwards to the new application. The earlier verified release remains in the `streamlit-recovery-20261211` Git tag.
+- **Dataset** · Organizer v2 `bb8a035028dc` is active. It contains 178 passages, with 24 additions, zero modifications and zero removals. Three malformed source fields are quarantined. V1 remains available from the administrator’s version history.
+- **Unicode** · Both organizer KBs and the practice CSV are valid UTF-8. The Q27 source row is intact. The ingestion and query boundary can recover reversible Windows-1252 and Latin-1 mojibake in memory. Every Urdu passage and official Urdu query was covered by regression tests. The original files remain unchanged.
+- **Chat** · Deterministic social responses, scoped clarification buttons, reusable conversation context and GTE hybrid retrieval run without generative inference. Authentication supports guests, registered users and locally provisioned administrators. SQLite stores owner-scoped, privacy-masked conversations.
+- **Verification** · See [Evaluation](EVALUATION.md) for practice, unseen, and v2-specific results, and [Security](SECURITY.md) for audit scope and remaining risks. The submission sheet stays local because its roster is separate from the code release.
 
-## Recovery
-
-Run `.\.venv\Scripts\python.exe -m streamlit run app.py` from this project directory for local access. To restore the public connection, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Public -Provider Ngrok`. The local organizer files and operator credentials are excluded from Git. See [README](README.md) for dataset replacement and startup.
+Restart production from the workspace root with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Public -Provider Ngrok`. Build the frontend with `npm.cmd --prefix frontend run build` after UI edits. Use the administrator’s version history to restore a previously indexed CSV. Keep the laptop and tunnel running through the 16:00 judging window.

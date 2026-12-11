@@ -14,6 +14,7 @@ from license_sahulat.dataset import ROOT, input_paths, parse_dataset, read_bytes
 from license_sahulat.embeddings import Worker
 from license_sahulat.retrieval import METHODS, Index
 from license_sahulat.security import REFUSAL, mask
+from license_sahulat.text_encoding import ARABIC_SCRIPT, INVALID_TEXT, repair_mojibake
 from license_sahulat.versions import Versions
 
 TEST_FIELDS = {"id", "query", "language", "expected_ids", "type"}
@@ -30,16 +31,17 @@ def read_queries(path, known_ids):
     for row in rows:
         if None in row or any(row[field] is None for field in TEST_FIELDS):
             raise ValueError("Invalid practice CSV row.")
+        row["query"] = repair_mojibake(row["query"])
         if (not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", row["id"])
                 or row["id"] in ids or not row["query"].strip() or len(row["query"]) > 500):
             raise ValueError("Malformed or duplicate practice row.")
-        if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd]", row["query"]):
+        if INVALID_TEXT.search(row["query"]):
             raise ValueError(f"Practice row {row['id']} contains invalid Unicode.")
         if row["language"] not in {"en", "ur", "roman_ur", "roman_ur_misspelled"}:
             raise ValueError("Unrecognized practice language.")
         if not row["type"]:
             raise ValueError("Missing practice row type.")
-        if row["language"] == "ur" and not re.search(r"[\u0600-\u06ff\ufb50-\ufdff\ufe70-\ufeff]", row["query"]):
+        if row["language"] == "ur" and not ARABIC_SCRIPT.search(row["query"]):
             raise ValueError(f"Practice row {row['id']} is marked Urdu but contains no Urdu characters.")
         ids.add(row["id"])
         expected = {value.strip() for value in row["expected_ids"].split(";") if value.strip()}
@@ -87,6 +89,8 @@ def measure(index, rows, methods):
         chosen = [e.record.id for e in answer.sources]
         if eligible:
             final.append((chosen, eligible))
+            control["final_selection_cases"] += 1
+            control["final_selection_matches"] += bool(chosen and chosen[0] in eligible)
             if row["type"] == "answerable":
                 control["answerable_cases"] += 1
                 control["answerable_hits_at_3"] += bool(eligible.intersection(chosen[:3]))
@@ -159,7 +163,7 @@ def main():
     parser.add_argument("--queries", type=Path, default=query_path)
     parser.add_argument("--model", choices=("keyword", "gte", "e5"), default="gte")
     parser.add_argument("--output", type=Path, default=ROOT / ".runtime" / "evaluation.json")
-    parser.add_argument("--suite", choices=("practice", "unseen", "holdout"), default="practice")
+    parser.add_argument("--suite", choices=("practice", "unseen", "holdout", "v2"), default="practice")
     args = parser.parse_args()
     started = perf_counter()
     dataset = parse_dataset(read_bytes(args.dataset))

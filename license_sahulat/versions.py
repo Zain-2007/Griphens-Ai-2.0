@@ -116,6 +116,10 @@ class Versions:
         }
         self._save(raw, checksum)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            active = db.execute("SELECT checksum FROM active WHERE slot=1").fetchone()
+            if active and (self._index is None or active[0] != self._index.dataset.checksum):
+                raise DatasetError("The active version changed in another process. Reload and retry.")
             db.execute("INSERT OR IGNORE INTO versions(checksum,origin,records) VALUES (?,?,?)",
                        (checksum, origin, len(index.records)))
             db.execute("INSERT OR REPLACE INTO active VALUES (1,?)", (checksum,))

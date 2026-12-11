@@ -3,10 +3,11 @@ import unicodedata
 from difflib import get_close_matches
 
 from .security import normalized_input
+from .text_encoding import ARABIC_SCRIPT, repair_mojibake
 
 # Vocabulary describes search topics, never answers or record IDs.
 TERMS = {
-    "licence": r"licen[cs]es?|licen[cs]ing|lis[ae]ns|liscen[cs]e|l[ai]sense?|لائس[نں]س",
+    "licence": r"licen[cs]es?|licen[cs]ing|licens|lis[ae]nse?|liscen[cs]e|l[ai]sense?|لا[ئی]?س[نں]س",
     "fee": r"fees?|fi[sz]|charges?|costs?|prices?|pais[ae]y?|rup(?:ay|ey|ees?)|rupees?|فیس|روپے|قیمت",
     "motorcycle": r"motorcycles?|motorbikes?|bikes?|motr(?:sai|cy)kal|mo[dt][oa]r\s*(?:cyc|sai)[kl][ae]l|موٹر\s*سائیکل|بائک",
     "car": r"cars?|motor\s+car|کار|موٹر کار",
@@ -29,9 +30,10 @@ TERMS = {
     "year": r"years?|yrs?|saal|sal|سال",
     "month": r"months?|mah(?:in[ea])?|maheen[ea]|ماہ|مہین[ےہ]",
     "day": r"days?|din|دن",
+    "hour": r"hours?|hrs?|ghant[aeiy]|گھنٹ[ےہ]",
     "week": r"weeks?|haft[aeiy]|ہفت[ےہ]",
     "wait": r"wait(?:ing)?|intez[aa]+r|انتظار",
-    "driving": r"driv(?:e|ing)|ڈرائیونگ|چلانے",
+    "driving": r"driv(?:e|ing)|ڈرائیونگ|چلان[ےا]",
     "apply": r"apply|applying|applications?|درخواست",
     "htv": r"h[\s.]?t[\s.]?v|heavy transport vehicle|ایچ ٹی وی",
     "ltv": r"l[\s.]?t[\s.]?v|light transport vehicle|ایل ٹی وی",
@@ -49,13 +51,17 @@ TERMS = {
     "van": r"vans?|mobile (?:police )?station|موبائل وین",
     "mcq": r"m[\s.]?c[\s.]?q(?:s)?|multiple choice questions?",
     "endorsement": r"endorsements?|endorse|نئی کیٹیگری",
+    "esign": r"e[\s-]?sign|ای\s*سائن",
+    "road": r"road|روڈ",
+    "deadline": r"deadlines?|time limit|cutoff|آخری وقت",
 }
 VARIANTS = re.compile(
     "|".join(rf"(?P<{term}>(?<!\w)(?:{pattern})(?!\w))"
              for term, pattern in TERMS.items()), re.I
 )
 # Unicode presentation forms and common Arabic keyboard variants are normalized only for search.
-URDU = str.maketrans({"ي": "ی", "ك": "ک", "ى": "ی", "ة": "ہ", "ه": "ہ", "ـ": ""})
+URDU = str.maketrans({"ي": "ی", "ك": "ک", "ى": "ی", "ة": "ہ", "ه": "ہ", "ـ": "",
+                    "\u200c": "", "\u200d": "", "ٸ": "ئ"})
 SPELLING = ("licence", "motorcycle", "learner", "renewal", "duplicate", "rickshaw",
             "tractor", "verification", "endorsement")
 STOP = set(
@@ -84,7 +90,7 @@ def normalize(value):
 
 
 def guess_language(query):
-    if re.search(r"[\u0600-\u06ff\ufb50-\ufdff]", query):
+    if ARABIC_SCRIPT.search(repair_mojibake(query)):
         return "ur"
     if re.search(r"\b(?:kya|kitn[aei]|chahiye|kaise|kaisay|saal|umar|batao|banwane|paisa|kaghaz|mera|meri|hain|hai)\b", query, re.I):
         return "roman_ur"

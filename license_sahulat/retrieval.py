@@ -6,6 +6,7 @@ from rank_bm25 import BM25Okapi
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from .conflicts import Conflicts
+from .conversation import clarify, context_for, enrich, social
 from .dataset import Record, region
 from .embeddings import EmbeddingError, passage_matrix
 from .intent import ORIGINS, VEHICLES, facets, intent, years
@@ -29,6 +30,7 @@ TOPIC_TERMS = {
     "payment": {"online", "pay", "payment", "website", "apply"},
     "wait": {"wait", "day", "week"},
     "tracking": {"tracking", "status"},
+    "deadline": {"deadline", "within", "hour"},
 }
 
 
@@ -48,6 +50,7 @@ class Answer:
     version: str = ""
     topic: str = ""
     parts: tuple["Answer", ...] = ()
+    suggestions: tuple[str, ...] = ()
 
 
 def _order(scores):
@@ -159,6 +162,13 @@ class Index:
                                 or "retest" in all_tokens):
             if not ({"learner", "day"} <= all_tokens and {"regular"} <= all_tokens):
                 return None
+        if focus == "deadline":
+            if "psid" in query.tokens and "psid" not in all_tokens:
+                return None
+            if not ({"deadline", "within", "hour", "stage", "window"} & all_tokens):
+                return None
+            if {"esign", "road"} <= query.tokens and not {"esign", "road"} <= all_tokens:
+                return None
         if focus == "test_required":
             if not {"pass", "required", "must"} & all_tokens or "test" not in all_tokens:
                 return None
@@ -246,6 +256,8 @@ class Index:
         clean, reason = prepare_query(value)
         if reason:
             return Answer(REFUSAL, reason, version=version)
+        if reply := social(clean):
+            return Answer(reply[1], reply[0], version=version)
         place = region(clean)
         if place in {"foreign", "sindh", "islamabad"}:
             return Answer(REFUSAL, "region", version=version)
@@ -275,16 +287,15 @@ class Index:
             or OTHER_TARGET.search(clean)
         ):
             return Answer(REFUSAL, "confidence", version=version)
-        if len(request.tokens) <= 8 and topic and re.search(
-            r"^(?:and\b|what about\b|aur\b|its\b|also\b|اور)", clean, re.I
-        ):
-            previous = set(topic.split())
-            carry = (previous & VEHICLES if not request.vehicles else set()) | (
-                previous & ORIGINS if not request.operation else set())
-            clean = f"{clean} {' '.join(sorted(carry))}"
-            request = intent(clean)
-        if request.focus == "fee" and not request.vehicles and not request.operation & {"learner"}:
-            return Answer(CLARIFY, "clarify", version=version)
+        if len(request.tokens) <= 8:
+            enriched = enrich(clean, request, topic)
+            if enriched != clean:
+                request = intent(enriched)
+        else:
+            enriched = clean
+        if response := clarify(clean, request):
+            return Answer(response[0], "clarify", version=version, topic=context_for(request),
+                          suggestions=response[1])
         if request.focus == "fee" and "tractor" in request.vehicles and not request.tokens & {"agricultural", "commercial"}:
             return Answer("Do you mean an agricultural tractor or a commercial tractor?", "clarify", version=version)
         if not request.focus and (not request.tokens & LICENCE_DOMAIN
@@ -293,9 +304,9 @@ class Index:
         warnings = SAFETY if request.safety or request.focus == "payment" else ""
         historical_query = bool(request.tokens & {"old", "historical", "previous", "formerly"})
         try:
-            candidates = self.rank(clean, limit=8, include_historical=historical_query)
+            candidates = self.rank(enriched, limit=8, include_historical=historical_query)
         except EmbeddingError:
-            candidates = self.rank(clean, method="tfidf", limit=8, include_historical=historical_query)
+            candidates = self.rank(enriched, method="tfidf", limit=8, include_historical=historical_query)
         if not candidates or candidates[0].score < self.min_relevance:
             return Answer(REFUSAL, "confidence", warning=warnings, version=version)
         top = candidates[0]
@@ -321,4 +332,4 @@ class Index:
                or entry.record.jurisdiction != place for entry in evidence):
             return Answer(REFUSAL, "citation", version=version)
         return Answer(preferred.text, "answer", sources, conflicts, warning=warnings, version=version,
-                      topic=" ".join(sorted(request.tokens & (VEHICLES | ORIGINS))))
+                      topic=context_for(request))

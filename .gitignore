@@ -14,6 +14,7 @@ __pycache__/
 *.safetensors
 *.bin
 node_modules/
+frontend/dist/
 license_kb*.csv
 test_queries*.csv
 /*.pdf

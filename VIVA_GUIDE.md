@@ -19,12 +19,12 @@ License Sahulat finds passages in the organizer’s driving licence CSV. Every f
 - **Admin** verifies a bcrypt hash from a local secret, issues an expiring server-side session and checks permissions before writes. Rate limits cap both repeated use from one session and overall work in the process.
 - **Dataset updates** validate the CSV and checksum, compute a row diff and build a new index. An atomic active-version change happens only after the new build succeeds. Unchanged embeddings are reused. The admin can restore an earlier version.
 - **Answer integrity** is checked at return time. The primary text equals the whole active record, and all citations resolve to eligible records from that snapshot.
-- **Deployment** uses Streamlit on the laptop’s loopback address with a public HTTPS tunnel. The browser never talks to the embedding subprocess.
+- **Deployment** uses FastAPI on the laptop’s loopback address. FastAPI serves the React build and API, and ngrok provides a public HTTPS URL. The embedding worker uses private subprocess pipes.
 - **Remaining risk** is a plausible unauthorized factual change made through an authenticated admin session. Signed organizer snapshots or a second reviewer would make authenticity easier to verify.
 
 ## Live walkthrough
 
-1. Open `app.py`. Find the call to `index.answer`, the rate check, and plain-text rendering in `show_answer`.
+1. Open `license_sahulat/api.py`. Find rate checks, ownership checks and the call to the shared index. In `frontend/src/Chat.jsx`, trace the plain-text reply and clickable suggestions.
 2. Open `license_sahulat/retrieval.py`. Trace `method_scores`, `rank` and the checks at the end of `answer`.
 3. Open `license_sahulat/security.py`. Show query masking, source authority and quarantine. Run a privacy test using its synthetic value.
 4. Open `license_sahulat/versions.py`. Show `replace`, `_activate` and `rollback`. Explain what happens when the new build fails.
@@ -35,6 +35,13 @@ License Sahulat finds passages in the organizer’s driving licence CSV. Every f
 - **H03, a misspelled duplicate licence request.** The first run interpreted the query as a standard car licence fee and returned new-car fees. An operation alias and high-confidence spelling normalization now recognize the duplicate scope.
 - **H05, adding a category to an existing licence.** The first run retrieved the steps to get a licence and the combined-category rule. The endorsement intent now requires an endorsement passage for this request.
 - **H13, a misspelled rickshaw fee request.** The first run asked for the vehicle category because it missed “ricksha.” The rickshaw vocabulary now recognizes that spelling, and fee ranking evaluates that category.
+
+## Updated organizer data and conversational controls
+
+- V2 added 24 official passages. The index reused unchanged embeddings and retained v1 for rollback.
+- Q27 is valid UTF-8 in the organizer file. To demonstrate a clipboard encoding problem, compare original and mis-decoded forms in `tests/test_v2_unicode.py`. The query boundary reverses recoverable encoding before validation. Valid evidence stays unchanged.
+- Try a greeting, then an incomplete question about a licence and select a suggestion. The greeting and clarification are written templates. Factual replies enter the retrieval engine and require citations.
+- Sign in as a test USER and show that the administrator API rejects that session. Explain the difference between a secure session cookie, a CSRF proof and the account role in SQLite.
 
 ## Possible judge questions
 
@@ -49,7 +56,7 @@ License Sahulat finds passages in the organizer’s driving licence CSV. Every f
 | Teammate | Lead area | Live exercise |
 |---|---|---|
 | Member 1 | Retrieval and evaluation | Add a language alias, run an example and inspect ranking changes. |
-| Member 2 | Streamlit interface | Change a source card label and check the mobile view. |
+| Member 2 | React interface | Change a source card label and check the mobile view. |
 | Member 3 | Security and admin | Run the masking test and explain where admin writes check the session. |
 | Member 4 | Dataset and deployment | Preview a synthetic CSV change in an isolated test, activate it and roll it back. |
 

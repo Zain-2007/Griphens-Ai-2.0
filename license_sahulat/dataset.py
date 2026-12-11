@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from .security import authority, quarantine, url_host
+from .text_encoding import ARABIC_SCRIPT, INVALID_TEXT, repair_mojibake
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = ("id", "title", "text", "source_url", "last_updated", "language")
@@ -98,17 +99,22 @@ def parse_dataset(raw):
         decoded = raw.decode("utf-8-sig")
     except UnicodeDecodeError as err:
         raise DatasetError("CSV must use valid UTF-8.") from err
-    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd]", decoded):
-        raise DatasetError("CSV contains invalid control or replacement characters.")
     reader = csv.DictReader(io.StringIO(decoded, newline=""), strict=True)
     records = []
     ids = set()
+    repaired_fields = 0
     try:
         if len(reader.fieldnames or ()) != len(FIELDS) or set(reader.fieldnames or ()) != set(FIELDS):
             raise DatasetError("CSV header must contain the six required fields exactly once.")
         for number, row in enumerate(reader, 2):
             if None in row or any(not row[f] or not row[f].strip() for f in FIELDS):
                 raise DatasetError(f"Row {number} has missing or extra fields.")
+            for field in ("title", "text"):
+                repaired = repair_mojibake(row[field])
+                repaired_fields += repaired != row[field]
+                row[field] = repaired
+            if any(INVALID_TEXT.search(value) for value in row.values()):
+                raise DatasetError(f"Row {number} contains invalid control or replacement characters.")
             if not ID.fullmatch(row["id"]) or row["id"].casefold() in ids:
                 raise DatasetError(f"Row {number} has an invalid or duplicate ID.")
             try:
@@ -128,13 +134,15 @@ def parse_dataset(raw):
     if not records:
         raise DatasetError("CSV must contain at least one passage.")
     warnings = []
+    if repaired_fields:
+        warnings.append(f"Recovered {repaired_fields} title or passage fields from reversible encoding errors.")
     duplicate_texts = sum(v - 1 for v in Counter(r.text for r in records).values())
     invalid_links = sum(not url_host(r.source_url) for r in records)
     if duplicate_texts:
         warnings.append(f"{duplicate_texts} duplicate passage texts.")
     if invalid_links:
         warnings.append(f"{invalid_links} invalid source URLs. Affected rows are quarantined.")
-    if any(r.language == "ur" and not re.search(r"[\u0600-\u06ff\ufb50-\ufdff\ufe70-\ufeff]", r.text) for r in records):
+    if any(r.language == "ur" and not ARABIC_SCRIPT.search(r.text) for r in records):
         warnings.append("At least one Urdu-tagged passage contains no Urdu characters.")
     encoding = "UTF-8 with BOM" if raw.startswith(b"\xef\xbb\xbf") else "UTF-8"
     return Dataset(tuple(records), hashlib.sha256(raw).hexdigest(), encoding, tuple(warnings))

@@ -78,6 +78,11 @@ def intent(value):
         focus = "payment"
     if tokens & {"renewal"} and tokens & {"fee", "fine"}:
         focus = "fee"
+    if "psid" in tokens or (
+        "test" in tokens and "road" in tokens and "esign" in tokens
+        and (tokens & {"after", "hour", "deadline", "within", "بعد"} or "how long" in query)
+    ) or ("deadline" in tokens and "test" in tokens):
+        focus = "deadline"
     if not focus and years(value):
         focus = "fee" if tokens & VEHICLES else "validity"
     operations = tokens & ORIGINS

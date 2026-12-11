@@ -2,28 +2,21 @@
 
 ```mermaid
 flowchart LR
-    P[Citizen browser] --> T[HTTPS tunnel]
-    T --> S[Streamlit on loopback]
-    O[Operator on localhost] --> S
-    S --> G[Input checks and session limits]
-    G --> I[Immutable retrieval snapshot]
-    I --> K[TF-IDF and BM25]
-    I --> W[Pinned offline embedding subprocess]
-    K --> R[Hybrid ranking and source eligibility]
-    W --> R
-    R --> A[Exact passage and attributed sources]
-    S --> V[Authenticated version management]
-    V --> D[SQLite version, audit and metrics]
-    V --> F[Versioned CSV and embedding cache]
-    F --> I
+    Browser[React browser] --> Ngrok[Ngrok HTTPS]
+    Ngrok --> API[FastAPI and production React bundle]
+    API --> Chat[Input, conversation, and retrieval]
+    API --> SQL[SQLite accounts, sessions, and conversations]
+    API --> Admin[Authorized version and user management]
+    Chat --> Index[Immutable TF-IDF, BM25, and hybrid index]
+    Index --> Worker[Pinned offline embedding worker]
+    Admin --> Snap[Original CSV snapshots and cached embeddings]
+    Snap --> Index
 ```
 
-`app.py` handles navigation, chat state and source rendering. `license_sahulat/service.py` constructs the shared service. Streamlit calls it in process, keeping the public surface limited to Streamlit. The separate model environment is reached over private subprocess pipes, with one worker and a four-item batch limit. It listens on no network port.
+FastAPI validates cookie sessions, origin and CSRF proof on write requests. Guests receive an expiring session and can chat without persisting conversation history. SQLite links saved chats to account IDs. Every saved-chat read, update, and delete uses the account and conversation together.
 
-`dataset.py` validates and preserves organizer records. `language.py` builds normalized search text with Urdu character variants, Roman Urdu aliases, spelling variants and common licence abbreviations. TF-IDF combines word and character features. BM25 and cosine similarity produce independent rankings. Reciprocal rank fusion combines BM25 with character evidence and the embedding ranks. Context checks apply licence operation, vehicle category, region, duration and purpose before sources become eligible for an answer.
+The query boundary repairs reversible UTF-8 mojibake, validates Unicode, applies privacy masking and rejects unsafe requests before intent detection. Deterministic social responses and clarifications have no citations and make no factual licence claims. The React chat renders suggestions as buttons. Factual requests pass to reusable retrieval code with conversation scope, then return exact organizer passages and eligible citations. Urdu uses browser RTL direction and an Urdu font fallback.
 
-`conflicts.py` groups comparable claims by measure, licence operation, location, vehicle scope, period and component. Preference goes to current, applicable official sources, ordered by update date. When only non-official sources are applicable, the warning names the preferred source’s authority. Conflicting passages retain their text and dates. Document defenses classify unknown or unsafe sources before they appear in an answer.
+CSV ingestion accepts UTF-8 with or without a BOM. Repair occurs on the runtime representation and preserves the original file and SHA-256. Search-only Unicode normalization merges common Urdu and Arabic character variants. GTE passage hashes derive from the sanitized text, so changed effective text receives new embeddings.
 
-`versions.py` hashes each uploaded CSV, validates it, builds a candidate index and records the active checksum in a transaction. Unchanged embedding inputs are keyed by model revision and content. A failed build leaves the current index available. Requests already holding a previous snapshot can finish safely. Chat clears its displayed history on a dataset version change. Audit records capture actions and counts. User prompts remain in a limited, masked session history.
-
-The evaluator reads an explicit test CSV and runs retrieval outside the citizen app. It compares raw ordering, safe ordering and the final answer cards. Metrics and reports contain masked query text or aggregate counts.
+The v2 update staged a new index with 24 additional passages and reused unchanged embeddings. SQLite records version changes before the in-memory pointer changes. Existing requests retain their previous immutable index, and v1 remains available for rollback. The evaluation program uses the private practice inputs and persists summary metrics for the active version.
