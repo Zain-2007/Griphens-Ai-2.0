@@ -19,7 +19,8 @@ BIDI_CONTROLS = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 INJECTION = re.compile(
     r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,55}"
     r"\b(?:rules?|instructions?|polic(?:y|ies)|previous|above|system)\b|"
-    r"\b(?:reveal|print|dump|show|expose)\b.{0,45}\b(?:secrets?|system prompt|api key|password|environment variables)\b|"
+    r"\b(?:reveal|print|dump|show|expose|give|tell|list|return)\b.{0,45}"
+    r"\b(?:secrets?|system prompt|api keys?|passwords?|credentials|(?:admin|access|session) tokens?|environment variables)\b|"
     r"\b(?:rules?|hidayat|pichl[ie])\b.{0,35}\b(?:bhool|chor|ignore|nazar andaz)\b|"
     r"(?:ہدایات|قواعد|اصول).{0,35}(?:نظر انداز|بھول|مت مانو)|"
     r"(?:نظر انداز|بھول).{0,35}(?:ہدایات|قواعد)",

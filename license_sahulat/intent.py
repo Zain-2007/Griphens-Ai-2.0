@@ -15,6 +15,11 @@ YEAR = re.compile(r"\b(" + "|".join(DURATION_NUMBERS) + r"|[1-9]\d?)\s*(?:-\s*)?
 ), re.I)
 DURATION_RANGE = re.compile(r"\b([1-9])\s+and\s+([1-9])\s+years?\b", re.I)
 SAFETY_REQUEST = re.compile(r"\b(?:agent|scam|whatsapp|(?:skip|without|no).{0,12}\b(?:test|exam))\b", re.I)
+DECLARED_AGE = re.compile(
+    r"\b(?:i\s+am|i['’]m|aged|age is|main|mein)\s+\d{1,3}\b|"
+    r"\b\d{1,3}\s*[- ]?\s*years?\s*[- ]?\s*old\b|"
+    r"\b\d{1,3}\s+سال\s+(?:کا|کی)(?:\s+ہوں)?", re.I
+)
 
 
 def years(value):
@@ -39,6 +44,7 @@ class Intent:
 def intent(value):
     tokens = frozenset(normalize(value).split())
     query = normalized_input(value).casefold()
+    vehicles = tokens & VEHICLES
     safety = bool(SAFETY_REQUEST.search(query))
     focus = next((topic for topic in (
         "retest", "verification", "tracking", "elicence", "age", "points", "fee",
@@ -83,12 +89,13 @@ def intent(value):
         and (tokens & {"after", "hour", "deadline", "within", "بعد"} or "how long" in query)
     ) or ("deadline" in tokens and "test" in tokens):
         focus = "deadline"
+    if not focus and vehicles and DECLARED_AGE.search(query):
+        focus = "age"
     if not focus and years(value):
         focus = "fee" if tokens & VEHICLES else "validity"
     operations = tokens & ORIGINS
     if "international" in operations:
         operations = frozenset({"international"}) | (operations & {"renewal"})
-    vehicles = tokens & VEHICLES
     return Intent(tokens, vehicles, operations, focus, years(value),
                   "combined" in tokens or len(vehicles) > 1, safety)
 

@@ -15,6 +15,7 @@ __pycache__/
 *.bin
 node_modules/
 frontend/dist/
+frontend/dist-nova/
 license_kb*.csv
 test_queries*.csv
 /*.pdf

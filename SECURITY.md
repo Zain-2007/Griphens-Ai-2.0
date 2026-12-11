@@ -14,3 +14,5 @@ A trusted operator could upload a plausible false statement that points to an ex
 ## Audits
 
 Use `python -m bandit -q -r license_sahulat scripts`, `pip-audit -r requirements-lock.txt --no-deps --disable-pip`, and `npm audit` in `frontend`. The production lock excludes the inherited `orjson` distribution reported by the earlier broad environment audit.
+
+The release checks cover expiration and rotation, every administrator route, owner-scoped chat history, HTTPS cookie flags, origin and CSRF rejection, punctuation handled as data, invalid dataset uploads, rollback, credential-request refusal, and CNIC and phone masking before storage. The signup browser check runs against an isolated database.

@@ -2,6 +2,8 @@
 
 Team Griphens’ Punjab driving licence guide. The production service uses React, Vite, FastAPI, SQLite and a pinned offline GTE worker. Visitors can use the chat as guests. Signed-in users can revisit their own conversations.
 
+The Fiery Nova theme uses CSS light, embers and a procedural orb. Mobile layouts cap the visible particle count at 12. Reduced-motion mode renders the static design.
+
 ## Run on Windows
 
 Place the untouched organizer CSVs in the repository root as `license_kb.csv`, `license_kb_v2.csv` and `test_queries.csv`. The practice CSV is used for evaluation. Organizer CSVs and local secrets are excluded from Git.
@@ -42,5 +44,18 @@ node scripts/smoke-browser.mjs https://prankster-encounter-docile.ngrok-free.dev
 ~~~
 
 FastAPI serves the compiled React bundle and API on one origin. Existing ngrok forwarding targets port 8501. Leave the laptop and tunnel running through judging. The pre-migration recovery tag is `streamlit-recovery-20261211`.
+
+To exercise signup without writing production accounts, build the preview with the command below and start it on loopback. It uses a separate SQLite database and copies the existing vector cache.
+
+~~~powershell
+npm.cmd --prefix frontend run build -- --outDir dist-nova
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-api.ps1 -Port 8502 -Isolated
+$env:GRIPHENS_VERIFY_USER = '1'
+node scripts/smoke-browser.mjs http://127.0.0.1:8502
+Remove-Item Env:GRIPHENS_VERIFY_USER
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/stop.ps1 -StageOnly
+~~~
+
+The previous verified React and FastAPI release is tagged `fiery-nova-recovery-acb8564`.
 
 Read [Architecture](ARCHITECTURE.md), [Security](SECURITY.md), [Evaluation](EVALUATION.md), [Project state](PROJECT_STATE.md), and [Viva guide](VIVA_GUIDE.md).

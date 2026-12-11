@@ -110,6 +110,12 @@ def enrich(text, request, previous_topic):
 def clarify(text, request):
     copy = COPY[language(text)]
     tokens = request.tokens
+    if {"learner", "international"} <= tokens:
+        return copy["topic"], (copy["topics"][0], {
+            "en": "International driving permit documents",
+            "ur": "بین الاقوامی ڈرائیونگ پرمٹ کے کاغذات",
+            "roman_ur": "International permit ke kaghazat",
+        }[language(text)])
     if INCOMPLETE.fullmatch(text):
         return copy["topic"], copy["topics"]
     if request.focus == "fee" and not request.vehicles and "learner" not in request.operation:

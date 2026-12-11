@@ -1,35 +1,57 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowRight, BadgeCheck, BookOpen, ChevronRight, Globe2, LogIn, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Database, Eye, EyeOff, Globe2, LogIn, ShieldCheck } from "lucide-react";
 import { adoptSession, api } from "./api";
-import { Brand, EmberField, FireOrb } from "./Fire";
+import { Brand, FireEffects, FireOrb } from "./Fire";
 import Chat from "./Chat";
 import Admin from "./Admin";
 import "./styles.css";
 
-function Landing({ navigate, profile }) {
+function Landing({ navigate, session }) {
+  const { profile, version } = session;
   return <div className="landing">
-    <EmberField />
     <header className="page-header"><Brand navigate={navigate} /><div>
-      <button className="button ghost" onClick={() => navigate(profile ? "/chat" : "/login")}>{profile ? "My chats" : "Sign in"}</button>
-      <button className="button primary top-cta" onClick={() => navigate("/chat")}>Open chat <ChevronRight size={17} /></button>
+      {profile ? <button className="button ghost" onClick={() => navigate("/chat")}>My chats</button> : <>
+        <button className="button ghost" onClick={() => navigate("/login")}>Sign in</button>
+        <button className="button outline-fire" onClick={() => navigate("/signup")}>Sign up</button>
+      </>}
     </div></header>
     <main className="hero">
+      <FireEffects />
       <div className="hero-copy">
         <p className="section-label"><ShieldCheck size={16} /> Punjab driving licence guide</p>
         <h1>GRIPHENS<br/><span>AI 2.0</span></h1>
         <h2>License Sahulat</h2>
         <p>Get clear answers about Punjab driving licences, with citations to the passages that support them.</p>
-        <div className="hero-actions"><button className="button primary" onClick={() => navigate("/chat")}>Start a conversation <ArrowRight size={19} /></button>
-          {!profile && <button className="button ghost" onClick={() => navigate("/signup")}>Create account</button>}</div>
+        <div className="hero-actions"><button className="button primary" onClick={() => navigate("/chat")}>Start Chat <ArrowRight size={19} /></button>
+          {!profile && <button className="button ghost" onClick={() => navigate("/chat")}>Continue as Guest</button>}</div>
       </div>
       <div className="hero-visual"><FireOrb /></div>
     </main>
     <div className="hero-features">
-      <div><Globe2 /><strong>Three languages</strong><span>English, Urdu and Roman Urdu</span></div>
-      <div><BookOpen /><strong>Original passages</strong><span>Read the evidence behind each answer</span></div>
-      <div><BadgeCheck /><strong>Guest access</strong><span>Open the guide without creating an account</span></div>
+      <div><Globe2 /><strong>Three languages</strong><span>English, اردو and Roman Urdu</span></div>
+      <div><BookOpen /><strong>Source-grounded answers</strong><span><ShieldCheck size={13} /> Privacy-masked chat</span></div>
+      <div><Database /><strong>Official dataset</strong><span>Version <code>{version}</code></span></div>
     </div>
+  </div>;
+}
+
+function PasswordField({ name, label, signup, hint }) {
+  const [visible, setVisible] = useState(false);
+  return <div className="password-label">
+    <label htmlFor={name}>{label}</label>
+    <div className="password-field">
+      <input id={name} name={name} type={visible ? "text" : "password"}
+        autoComplete={signup ? "new-password" : "current-password"}
+        required minLength={signup ? 12 : 1} maxLength={72}
+        aria-describedby={hint ? "password-requirements" : undefined} />
+      <button type="button" className="icon-button" aria-controls={name}
+        aria-label={visible ? "Hide " + label.toLowerCase() : "Show " + label.toLowerCase()}
+        onClick={() => setVisible((value) => !value)}>
+        {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
+    {hint && <small id="password-requirements">Use at least 12 characters, with upper and lower case letters and a number.</small>}
   </div>;
 }
 
@@ -40,6 +62,10 @@ function Auth({ signup, navigate, onAuth }) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     if (signup && fields.password !== fields.confirm) { setError("The passwords must match."); return; }
+    if (signup && (!/\p{Lu}/u.test(fields.password) || !/\p{Ll}/u.test(fields.password) || !/\p{Nd}/u.test(fields.password))) {
+      setError("Choose a password with upper and lower case letters and a number.");
+      return;
+    }
     setBusy(true); setError("");
     try {
       const data = await api(signup ? "/auth/signup" : "/auth/login", { method: "POST", body: fields });
@@ -49,7 +75,7 @@ function Auth({ signup, navigate, onAuth }) {
     finally { setBusy(false); }
   }
   return <div className="auth-page">
-    <EmberField />
+    <FireEffects subtle />
     <header className="page-header"><Brand navigate={navigate} /><button className="button ghost" onClick={() => navigate("/chat")}>Continue as guest</button></header>
     <main className="auth-main"><div className="auth-feature"><FireOrb /></div>
       <section className="panel auth-panel">
@@ -60,9 +86,8 @@ function Auth({ signup, navigate, onAuth }) {
         <form className="stack" onSubmit={submit}>
           {signup && <label>Full name<input name="name" autoComplete="name" required minLength={2} maxLength={100} /></label>}
           <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <label>Password<input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={signup ? 12 : 1} maxLength={72} />
-            {signup && <small>Use 12 or more characters with upper and lower case letters and a number.</small>}</label>
-          {signup && <label>Confirm password<input name="confirm" type="password" autoComplete="new-password" required minLength={12} maxLength={72} /></label>}
+          <PasswordField name="password" label="Password" signup={signup} hint={signup} />
+          {signup && <PasswordField name="confirm" label="Confirm password" signup />}
           <button className="button primary" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}<ArrowRight size={16} /></button>
         </form>
         <p>{signup ? "Already registered?" : "New to License Sahulat?"} <button className="text-button" onClick={() => navigate(signup ? "/login" : "/signup")}>{signup ? "Sign in" : "Create an account"}</button></p>
@@ -109,7 +134,7 @@ function App() {
     ? <Admin {...{ navigate, logout }} />
     : <main className="center-screen"><h1>Administrator access required</h1><button className="button primary" onClick={() => navigate("/login")}>Go to sign in</button></main>;
   if (path === "/login" || path === "/signup") return <Auth key={path} signup={path === "/signup"} navigate={navigate} onAuth={accept} />;
-  return <Landing profile={session.profile} navigate={navigate} />;
+  return <Landing session={session} navigate={navigate} />;
 }
 
 createRoot(document.getElementById("root")).render(<App />);

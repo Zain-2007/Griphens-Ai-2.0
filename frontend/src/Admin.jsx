@@ -5,6 +5,17 @@ import { Brand } from "./Fire";
 
 const blank = { id: "", title: "", text: "", source_url: "", last_updated: "", language: "en" };
 const fields = { id: "Record ID", title: "Title", text: "Original passage", source_url: "Source URL", last_updated: "Updated date", language: "Language" };
+const languages = { en: "English", ur: "Urdu", roman_ur: "Roman Urdu" };
+const blockedActions = ["input_declined", "login_denied", "login_limited", "chat_limited"];
+
+function Bars({ values, maximum, format = String }) {
+  return <dl className="metric-bars">
+    {values.map(([label, value]) => <div key={label}>
+      <dt>{label}</dt><dd>{format(value)}</dd>
+      <progress max={maximum} value={value} aria-label={label} />
+    </div>)}
+  </dl>;
+}
 
 function Table({ rows, columns }) {
   return <div className="table-wrap"><table><thead><tr>{columns.map(([key, label]) => <th key={key}>{label}</th>)}</tr></thead>
@@ -46,6 +57,9 @@ export default function Admin({ navigate, logout }) {
   }
 
   const menu = [["Overview", Activity], ["Records", ListFilter], ["Versions", Database], ["Users", Users]];
+  const practice = data?.metrics.find((row) => row.Suite === "practice" && row.Method === "hybrid" && row.Scope === "raw");
+  const benchmark = ["Recall@3", "Recall@5", "MRR"].flatMap((key) =>
+    typeof practice?.[key] === "number" ? [[key, practice[key]]] : []);
   return <div className="admin-layout">
     <header className="page-header"><Brand navigate={navigate} /><div><button className="button ghost" onClick={() => navigate("/chat")}><ChevronLeft size={16} /> Chat</button><button className="button ghost" onClick={logout}>Sign out</button></div></header>
     <main className="admin-main">
@@ -60,16 +74,21 @@ export default function Admin({ navigate, logout }) {
         <div className="metrics">{[
           ["Registered users", data.registered_users], ["Active sessions", data.active_sessions],
           ["Total queries", data.total_queries], ["Dataset records", data.records],
+          ["Blocked events", blockedActions.reduce((sum, key) => sum + (data.events[key] ?? 0), 0)],
           ["Quarantined", data.quarantined], ["Conflict groups", data.conflicts.length],
         ].map(([label, count]) => <div className="panel metric" key={label}><span>{label}</span><strong>{count}</strong></div>)}</div>
         <div className="admin-columns">
           <section className="panel"><h2>System health</h2><p><span className="status-dot" /> {data.model} · {data.model_ready ? "Semantic index ready" : "Keyword index ready"}</p><h3>Languages</h3>
-            <dl>{Object.entries(data.languages).map(([key, count]) => <div key={key}><dt>{key}</dt><dd>{count}</dd></div>)}</dl>
+            <Bars maximum={data.records} values={Object.entries(data.languages).map(([key, count]) => [languages[key] || key, count])} />
             {data.warnings.map((item) => <p key={item} className="muted">{item}</p>)}</section>
           <section className="panel"><h2>Security events</h2><dl>{Object.entries(data.events).map(([key,count]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{count}</dd></div>)}</dl>
             {!Object.keys(data.events).length && <p>No security events logged.</p>}</section>
         </div>
-        <section className="panel"><h2>Retrieval metrics</h2><Table rows={data.metrics.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "number" ? value.toFixed(3) : value])))}
+        <section className="panel"><h2>Retrieval metrics</h2>
+          {benchmark.length > 0 && <div className="benchmark-chart"><h3>Official practice · hybrid raw ranking</h3>
+            <Bars maximum={1} values={benchmark} format={(value) => (value * 100).toFixed(1) + "%"} />
+          </div>}
+          <Table rows={data.metrics.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "number" ? value.toFixed(3) : value])))}
           columns={["Suite", "Model", "Method", "Scope", "Recall@3", "Recall@5", "MRR"].map((key) => [key,key])} /></section>
         <section className="panel"><h2>Conflict groups</h2><Table rows={data.conflicts.map((row) => ({ scope: row.scope.split("|").join(" · "), ids: row.ids.join(", ") }))}
           columns={[["scope","Claim scope"],["ids","Record IDs"]]} /></section>

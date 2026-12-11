@@ -1,14 +1,18 @@
-param([ValidateSet(8501,8502)][int]$Port = 8501)
+param([ValidateSet(8501,8502)][int]$Port = 8501, [switch]$Isolated)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $runtime = Join-Path $projectRoot '.runtime'
 $null = New-Item -Path $runtime -ItemType Directory -Force
-if (!(Test-Path (Join-Path $projectRoot 'frontend\dist\index.html'))) { throw 'Build React first.' }
+if ($Isolated -and $Port -ne 8502) { throw 'The isolated browser preview uses port 8502.' }
+$bundle = if ($Isolated) { 'frontend\dist-nova\index.html' } else { 'frontend\dist\index.html' }
+if (!(Test-Path (Join-Path $projectRoot $bundle))) { throw 'Build React first.' }
 $health = "http://127.0.0.1:$Port/api/health"
 try { $existing = Invoke-RestMethod -Uri $health -TimeoutSec 2 } catch { $existing = $null }
 if ($existing.status -eq 'ok') { $existing | ConvertTo-Json -Compress; return }
 $python = Join-Path $projectRoot '.venv\Scripts\python.exe'
-$arguments = "-m uvicorn license_sahulat.api:app --host 127.0.0.1 --port $Port --no-access-log"
+$arguments = if ($Isolated) { '-m scripts.serve_nova_preview' } else {
+    "-m uvicorn license_sahulat.api:app --host 127.0.0.1 --port $Port --no-access-log"
+}
 $app = Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $projectRoot `
     -RedirectStandardOutput (Join-Path $runtime "api-$Port.out.log") `
     -RedirectStandardError (Join-Path $runtime "api-$Port.err.log") -WindowStyle Hidden -PassThru

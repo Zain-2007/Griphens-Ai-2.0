@@ -5,6 +5,7 @@ import bcrypt
 import pytest
 from fastapi.testclient import TestClient
 
+from license_sahulat.accounts import digest
 from license_sahulat.api import COOKIE, create_app
 from license_sahulat.dataset import csv_bytes
 
@@ -60,11 +61,13 @@ def test_history_access_and_privacy(browser):
     run = send(client, "/conversations", first)
     key = run.json()["id"]
     cnic = "01234-1234567-1"
-    query = send(client, "/chat", first, {"prompt": f"Learner documents {cnic}", "conversation": key})
+    phone = "+1 (212) 555-0123"
+    query = send(client, "/chat", first, {"prompt": f"Learner documents {cnic} {phone}", "conversation": key})
     assert query.status_code == 200 and cnic not in query.text
     found = client.get(f"/api/conversations/{key}").json()
     assert "[CNIC removed]" in found[0]["prompt"]
-    assert cnic not in str(found)
+    assert "[phone removed]" in found[0]["prompt"]
+    assert cnic not in str(found) and phone not in str(found)
     assert all(item["id"] != "X04" for item in found[0]["answer"]["sources"])
     guest = send(client, "/auth/logout", first).json()["csrf"]
     second = signup(client, guest, "bob@example.org")
@@ -117,3 +120,39 @@ def test_https_cookie(browser):
     with TestClient(client.app, base_url="https://testserver") as ssl:
         header = ssl.get("/api/session").headers["set-cookie"]
         assert all(field in header for field in ("Secure", "HttpOnly", "SameSite=lax"))
+
+
+def test_expired_session_no_longer_grants_access(browser):
+    client, csrf = browser
+    signed_in = signup(client, csrf, "audit-expiry@example.org")
+    token = client.cookies[COOKIE]
+    with sqlite3.connect(client.app.state.service.versions.database) as db:
+        db.execute("UPDATE sessions SET expires=0 WHERE digest=?", (digest(token),))
+    assert client.get("/api/conversations").status_code == 401
+    assert send(client, "/conversations", signed_in).status_code == 401
+    assert client.get("/api/session").json()["profile"] is None
+    assert client.cookies[COOKIE] != token
+
+
+def test_every_admin_endpoint_rejects_a_user(browser):
+    client, csrf = browser
+    proof = signup(client, csrf, "audit-user@example.org")
+    for path in ("", "/records", "/records/X01", "/users"):
+        assert client.get("/api/admin" + path).status_code == 403
+    for path, method in (
+        ("/dataset/preview", "POST"), ("/dataset", "POST"), ("/records", "POST"),
+        ("/dataset/reindex", "POST"), ("/dataset/rollback", "POST"), ("/users/test-user", "PATCH"),
+    ):
+        assert send(client, "/admin" + path, proof, method=method).status_code == 403
+
+
+def test_names_with_punctuation_remain_data(browser):
+    client, csrf = browser
+    name = "O'Connor <Member>"
+    response = send(client, "/auth/signup", csrf, {"email": "audit-name@example.org", "name": name,
+                    "password": PASSWORD, "confirm": PASSWORD})
+    assert response.status_code == 201
+    assert response.json()["profile"]["name"] == name
+    with sqlite3.connect(client.app.state.service.versions.database) as db:
+        stored = db.execute("SELECT name FROM accounts WHERE email=?", ("audit-name@example.org",)).fetchone()[0]
+    assert stored == name

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUp, BadgeCheck, BookOpen, ExternalLink, Flame, History, Menu, Plus, ShieldAlert, SquarePen, Trash2, X } from "lucide-react";
 import { api, safeSource } from "./api";
-import { Brand, EmberField, FireOrb } from "./Fire";
+import { Brand, FireEffects, FireOrb } from "./Fire";
 
 const examples = [
   ["Learner documents", "What documents do I need for a learner permit?"],
@@ -20,14 +20,17 @@ function SourceList({ records, conflict = false }) {
     <h4>{conflict ? <ShieldAlert size={15} /> : <BookOpen size={15} />}{conflict ? "Conflicting passages" : "Source passages"}</h4>
     <div className="source-grid">{records.map((record) => {
       const url = safeSource(record.url);
-      return <details key={record.id} className={conflict ? "source conflict-source" : "source"}>
-        <summary><span className="source-meta">{record.id}<span>{record.authority}{record.historical ? " · Historical" : ""}</span></span>
-          <strong dir="auto">{record.title}</strong><small>{record.updated} · {record.language.toUpperCase()}</small>
-        </summary>
-        <p dir="auto" lang={record.language === "ur" ? "ur" : undefined}>{record.text}</p>
-        <small>{record.region}{record.score === null ? "" : ` · relevance ${record.score.toFixed(2)}`}</small>
+      return <div key={record.id} className={conflict ? "source conflict-source" : "source"}>
+        <span className="source-meta">{record.id}<span>{record.authority}{record.historical ? " · Historical" : ""}</span></span>
+        <strong dir="auto">{record.title}</strong>
+        <small>{record.updated} · {record.language.toUpperCase()}{record.score === null ? "" : " · Relevance " + record.score.toFixed(2)}</small>
         {url && <a href={url} target="_blank" rel="noopener noreferrer">Open source <ExternalLink size={13} /></a>}
-      </details>;
+        <details>
+          <summary>Read passage</summary>
+          <p dir="auto" lang={record.language === "ur" ? "ur" : undefined}>{record.text}</p>
+          <small>{record.region}</small>
+        </details>
+      </div>;
     })}</div>
   </section>;
 }
@@ -36,11 +39,12 @@ const responseLabels = {
   clarify: "Clarification", confidence: "No applicable passage", region: "Outside the available jurisdiction",
   input: "Request declined", markup: "Unsafe input", injection: "Request declined", personal: "Privacy protection",
 };
+const protectedStatuses = new Set(["input", "markup", "injection", "personal"]);
 
 function Reply({ answer, choose, busy }) {
   if (answer.parts.length) return <>{answer.parts.map((part, index) => <Reply key={index} answer={part} choose={choose} busy={busy} />)}</>;
   return <>
-    {responseLabels[answer.status] && <span className="response-label">{responseLabels[answer.status]}</span>}
+    {responseLabels[answer.status] && <span className={protectedStatuses.has(answer.status) ? "response-label security-label" : "response-label"}>{responseLabels[answer.status]}</span>}
     {answer.warning && <div className="warning"><ShieldAlert size={18} /><p>{answer.warning}</p></div>}
     <p className="answer-text" dir="auto" lang={answer.sources[0]?.language === "ur" ? "ur" : undefined}>{answer.text}</p>
     <SourceList records={answer.sources} />
@@ -150,7 +154,7 @@ export default function Chat({ session, navigate, logout }) {
       <div className="sidebar-foot"><BadgeCheck size={16} /> Organizer dataset <code>{version}</code></div>
     </aside>}
     <section className="chat-area">
-      <EmberField />
+      <FireEffects subtle />
       <header className="chat-bar">
         {!sidebar && <button className="icon-button" aria-label="Open navigation" onClick={() => setSidebar(true)}><Menu size={21} /></button>}
         <span className="chat-bar-label">License Sahulat</span>

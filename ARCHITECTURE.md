@@ -20,3 +20,7 @@ The query boundary repairs reversible UTF-8 mojibake, validates Unicode, applies
 CSV ingestion accepts UTF-8 with or without a BOM. Repair occurs on the runtime representation and preserves the original file and SHA-256. Search-only Unicode normalization merges common Urdu and Arabic character variants. GTE passage hashes derive from the sanitized text, so changed effective text receives new embeddings.
 
 The v2 update staged a new index with 24 additional passages and reused unchanged embeddings. SQLite records version changes before the in-memory pointer changes. Existing requests retain their previous immutable index, and v1 remains available for rollback. The evaluation program uses the private practice inputs and persists summary metrics for the active version.
+
+When a question states the applicant’s age, the intent layer routes ordinary eligibility questions toward minimum-age passages. Exact fee and duration requests retain their own scope. A mixed learner and international request can ask the visitor to pick a permit type. Source links remain visible beside their dates and scores.
+
+The browser builds the orb and atmospheric layers from CSS. Ember positions, sizes and timing are assigned when the decorative component mounts. The layers ignore pointer events, mobile displays cap particles, and reduced-motion mode hides the moving particles. Dashboard bars render measured evaluation scores and dataset counts from the admin API.

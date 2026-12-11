@@ -41,7 +41,9 @@ License Sahulat finds passages in the organizer’s driving licence CSV. Every f
 - V2 added 24 official passages. The index reused unchanged embeddings and retained v1 for rollback.
 - Q27 is valid UTF-8 in the organizer file. To demonstrate a clipboard encoding problem, compare original and mis-decoded forms in `tests/test_v2_unicode.py`. The query boundary reverses recoverable encoding before validation. Valid evidence stays unchanged.
 - Try a greeting, then an incomplete question about a licence and select a suggestion. The greeting and clarification are written templates. Factual replies enter the retrieval engine and require citations.
+- Ask an eligibility question in the form “I am 18” and name a vehicle. Show how the declared-age pattern routes the question toward age evidence. Ask about HTV and point out the competing sources and preferred passage.
 - Sign in as a test USER and show that the administrator API rejects that session. Explain the difference between a secure session cookie, a CSRF proof and the account role in SQLite.
+- Show the Fiery Nova interface with reduced motion enabled. CSS handles the decoration. The same FastAPI retrieval, validation and source links remain in place.
 
 ## Possible judge questions
 

@@ -296,6 +296,8 @@ class Index:
         if response := clarify(clean, request):
             return Answer(response[0], "clarify", version=version, topic=context_for(request),
                           suggestions=response[1])
+        if request.focus == "age" and "age" not in request.tokens:
+            enriched = f"{enriched} minimum age"
         if request.focus == "fee" and "tractor" in request.vehicles and not request.tokens & {"agricultural", "commercial"}:
             return Answer("Do you mean an agricultural tractor or a commercial tractor?", "clarify", version=version)
         if not request.focus and (not request.tokens & LICENCE_DOMAIN

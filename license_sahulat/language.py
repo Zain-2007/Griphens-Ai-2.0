@@ -14,7 +14,7 @@ TERMS = {
     "learner": r"learner(?:\s+permit)?|learning\s+permit|l[ae]rn[ae]r|لرنر(?:\s+پرمٹ)?",
     "renewal": r"renew(?:al|ing|ed)?|tajdeed|تجدید",
     "duplicate": r"duplicates?|dupli[ck](?:et|at|it)|replacement|lost|gum\s+ho\s+ga[yi][ai]|گم\s+شدہ|ڈپلیکیٹ",
-    "document": r"documents?|papers?|kagh?az(?:aat|at)?|کاغذات|دستاویزات",
+    "document": r"documents?|docs|paperwork|papers?|kagh?az(?:aat|at)?|کاغذات|دستاویزات",
     "age": r"ages?|how old|um(?:a|e)r|عمر",
     "fine": r"fines?|ch[ae]ll[ae]n|jurmana|جرمان[ہے]|چالان|penalt(?:y|ies)",
     "test": r"tests?|exams?|imtehan|ٹیسٹ|امتحان",
