@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUp, BadgeCheck, BookOpen, ExternalLink, Flame, History, Menu, Plus, ShieldAlert, SquarePen, Trash2, X } from "lucide-react";
 import { api, safeSource } from "./api";
-import { Brand, FireEffects, FireOrb } from "./Fire";
+import { Brand, FireEffects, CrimsonAurora } from "./Fire";
 
 const examples = [
   ["Learner documents", "What documents do I need for a learner permit?"],
@@ -169,7 +169,7 @@ export default function Chat({ session, navigate, logout }) {
       </header>
       <main className="thread" ref={thread}>
         {!turns.length && !loading && <div className="welcome">
-          <FireOrb small />
+          <CrimsonAurora small />
           <h1>{session.profile ? `Welcome, ${session.profile.name.split(" ")[0]}` : "Your Punjab licence guide"}</h1>
           <p>Ask in English, اردو or Roman Urdu. See the source behind every factual answer.</p>
           <div className="examples">{examples.map(([label, query]) => <button key={label} onClick={() => send(query)} dir="auto">{label}<ArrowDownRight size={16} /></button>)}</div>

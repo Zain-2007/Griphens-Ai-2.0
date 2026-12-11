@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowRight, BookOpen, Database, Eye, EyeOff, Globe2, LogIn, ShieldCheck } from "lucide-react";
 import { adoptSession, api } from "./api";
-import { Brand, FireEffects, FireOrb } from "./Fire";
+import { Brand, FireEffects, CrimsonAurora } from "./Fire";
 import Chat from "./Chat";
 import Admin from "./Admin";
 import "./styles.css";
@@ -22,11 +22,11 @@ function Landing({ navigate, session }) {
         <p className="section-label"><ShieldCheck size={16} /> Punjab driving licence guide</p>
         <h1>GRIPHENS<br/><span>AI 2.0</span></h1>
         <h2>License Sahulat</h2>
-        <p>Get clear answers about Punjab driving licences, with citations to the passages that support them.</p>
+        <p>Ask about learner permits, renewals, fees, and eligibility. Every factual answer includes a link to its source.</p>
         <div className="hero-actions"><button className="button primary" onClick={() => navigate("/chat")}>Start Chat <ArrowRight size={19} /></button>
           {!profile && <button className="button ghost" onClick={() => navigate("/chat")}>Continue as Guest</button>}</div>
       </div>
-      <div className="hero-visual"><FireOrb /></div>
+      <div className="hero-visual"><CrimsonAurora /></div>
     </main>
     <div className="hero-features">
       <div><Globe2 /><strong>Three languages</strong><span>English, اردو and Roman Urdu</span></div>
@@ -77,7 +77,7 @@ function Auth({ signup, navigate, onAuth }) {
   return <div className="auth-page">
     <FireEffects subtle />
     <header className="page-header"><Brand navigate={navigate} /><button className="button ghost" onClick={() => navigate("/chat")}>Continue as guest</button></header>
-    <main className="auth-main"><div className="auth-feature"><FireOrb /></div>
+    <main className="auth-main"><div className="auth-feature"><CrimsonAurora /></div>
       <section className="panel auth-panel">
         <span className="auth-icon"><LogIn size={22} /></span>
         <h1>{signup ? "Create your account" : "Welcome back"}</h1>
@@ -128,7 +128,7 @@ function App() {
   }
 
   if (error) return <main className="center-screen"><p role="alert">{error}</p><button className="button primary" onClick={begin}>Retry</button></main>;
-  if (!session) return <main className="center-screen"><FireOrb small /><p role="status">Opening License Sahulat…</p></main>;
+  if (!session) return <main className="center-screen"><CrimsonAurora small /><p role="status">Opening License Sahulat…</p></main>;
   if (path === "/chat") return <Chat key={session.profile?.email || "guest"} {...{ session, navigate, logout }} />;
   if (path === "/admin") return session.profile?.role === "ADMIN"
     ? <Admin {...{ navigate, logout }} />

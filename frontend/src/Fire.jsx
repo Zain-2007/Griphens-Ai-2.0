@@ -24,13 +24,12 @@ export const FireEffects = memo(function FireEffects({ subtle = false }) {
   </div>;
 });
 
-export function FireOrb({ small = false }) {
-  return <div className={small ? "orb planet orb-small" : "orb planet"} aria-hidden="true">
-    <span className="orb-halo" />
-    <span className="orb-surface"><span className="orb-magma" /></span>
-    <span className="orb-tongue first" /><span className="orb-tongue second" />
-    <span className="orb-tongue third" />
-    {small && <span className="orb-mark"><Flame strokeWidth={1.4} /></span>}
+export function CrimsonAurora({ small = false }) {
+  return <div className={small ? "aurora aurora-small" : "aurora"} aria-hidden="true">
+    <span className="aurora-light" />
+    <span className="aurora-wave aurora-wave-one" />
+    <span className="aurora-wave aurora-wave-two" />
+    <span className="aurora-wave aurora-wave-three" />
   </div>;
 }
 
