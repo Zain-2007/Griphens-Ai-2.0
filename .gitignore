@@ -16,6 +16,7 @@ __pycache__/
 node_modules/
 frontend/dist/
 frontend/dist-nova/
+.vercel/
 license_kb*.csv
 test_queries*.csv
 /*.pdf

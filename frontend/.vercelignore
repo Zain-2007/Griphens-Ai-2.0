@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-nova
+.env*
+.runtime
+*.csv
+*.db
+*.sqlite*
+*.safetensors
+*.log
