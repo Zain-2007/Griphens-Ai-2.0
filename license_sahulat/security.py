@@ -32,7 +32,7 @@ NEWS = {
     "arynews.tv", "incpak.com", "dailypakistan.com.pk", "bolnews.com",
     "propakistani.pk", "pakobserver.net", "techjuice.pk", "tribune.com.pk",
     "dawn.com", "samaa.tv", "thepakistanconnect.com", "geo.tv", "thenews.com.pk",
-    "dunyanews.tv", "pakistantoday.com.pk", "express.pk",
+    "dunyanews.tv", "pakistantoday.com.pk", "express.pk", "app.com.pk",
 }
 SECONDARY = {"graana.com", "zameen.com", "gotest.com.pk", "ilam-nama.com"}
 

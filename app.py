@@ -1,6 +1,6 @@
 import streamlit as st
 
-from license_sahulat.dataset import DatasetError, ROOT, parse_dataset, read_bytes
+from license_sahulat.dataset import DatasetError, ROOT, input_paths, parse_dataset, read_bytes
 from license_sahulat.retrieval import Index
 from license_sahulat.security import MAX_QUERY, mask
 
@@ -34,7 +34,8 @@ with st.container(key="masthead"):
     st.title("License Sahulat")
     st.caption("Your driving licence guide for Punjab, Pakistan")
 try:
-    index = load_index(read_bytes(ROOT / "license_kb.csv"))
+    dataset_path, _ = input_paths()
+    index = load_index(read_bytes(dataset_path))
 except FileNotFoundError:
     st.info("Licence guidance will be available when the organizer’s dataset is loaded.")
     st.stop()
@@ -48,7 +49,8 @@ except OSError:
 st.session_state.setdefault("messages", [])
 st.session_state.setdefault("topic", "")
 col_one, col_two = st.columns(2, vertical_alignment="center")
-col_one.caption(f"Dataset {index.dataset.version}")
+dataset_origin = " · Organizer PDF recovery" if dataset_path.parent != ROOT else ""
+col_one.caption(f"Dataset {index.dataset.version}{dataset_origin}")
 if col_two.button("New conversation", width="stretch"):
     st.session_state.messages = []
     st.session_state.topic = ""

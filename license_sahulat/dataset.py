@@ -85,6 +85,16 @@ def read_bytes(path):
         return handle.read(UPLOAD_LIMIT + 1)
 
 
+def input_paths():
+    original = ROOT / "license_kb.csv"
+    original_practice = ROOT / "test_queries.csv"
+    recovered = ROOT / ".runtime" / "recovered"
+    return (
+        original if original.is_file() else recovered / original.name,
+        original_practice if original_practice.is_file() else recovered / original_practice.name,
+    )
+
+
 def parse_dataset(raw):
     if not raw or len(raw) > UPLOAD_LIMIT:
         raise DatasetError("CSV must be between 1 byte and 2 MiB.")
