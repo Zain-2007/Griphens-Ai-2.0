@@ -1,0 +1,70 @@
+import re
+import unicodedata
+
+from .security import normalized_input
+
+# Vocabulary describes search topics, never answers or record IDs.
+TERMS = {
+    "licence": r"licen[cs]es?|licen[cs]ing|lis[ae]ns|liscen[cs]e|l[ai]sense?|لائس[نں]س",
+    "fee": r"fees?|fi[sz]|charges?|costs?|pais[ae]y?|rup(?:ay|ey|ees?)|rupees?|فیس|روپے|قیمت",
+    "motorcycle": r"motorcycles?|motorbikes?|bikes?|motr(?:sai|cy)kal|mo[dt][oa]r\s*(?:cyc|sai)[kl][ae]l|موٹر\s*سائیکل|بائک",
+    "car": r"cars?|motor\s+car|کار|موٹر کار",
+    "learner": r"learner(?:\s+permit)?|learning\s+permit|l[ae]rn[ae]r|لرنر(?:\s+پرمٹ)?",
+    "renewal": r"renew(?:al|ing|ed)?|tajdeed|تجدید",
+    "duplicate": r"duplicates?|lost|gum\s+ho\s+ga[yi][ai]|گم\s+شدہ|ڈپلیکیٹ",
+    "document": r"documents?|papers?|kagh?az(?:aat|at)?|کاغذات|دستاویزات",
+    "age": r"ages?|um(?:a|e)r|عمر",
+    "fine": r"fines?|ch[ae]ll[ae]n|jurmana|جرمان[ہے]|چالان|penalt(?:y|ies)",
+    "test": r"tests?|exams?|imtehan|ٹیسٹ|امتحان",
+    "retest": r"re[\s-]?tests?|dobara\s+(?:test|imt[ei]han)|دوبارہ\s+(?:ٹیسٹ|امتحان)",
+    "international": r"international|idp|bain\s+ul\s+aqwami|بین\s+الاقوامی",
+    "verification": r"verif(?:y|ication|ied)|validate|tasdeeq|تصدیق",
+    "validity": r"valid(?:ity)?|expires?|expiry|expire[ds]|مدت|میعاد|درست",
+    "online": r"online|ان\s*لائن|آن\s*لائن",
+    "elicence": r"e[\s-]*licen[cs]e|digital licence|ای\s+لائسنس",
+    "procedure": r"procedures?|process|steps?|tareeqa|tarika|طریقہ",
+    "new": r"new|first|naya|nai|نیا|نئے|پہلا",
+    "regular": r"regular|permanent|مستقل",
+    "year": r"years?|yrs?|saal|sal|سال",
+    "month": r"months?|mah(?:in[ea])?|maheen[ea]|ماہ|مہین[ےہ]",
+    "day": r"days?|din|دن",
+    "wait": r"wait(?:ing)?|intez[aa]+r|انتظار",
+    "driving": r"driv(?:e|ing)|ڈرائیونگ|چلانے",
+    "apply": r"apply|applying|applications?|درخواست",
+    "htv": r"h[\s.]?t[\s.]?v|heavy transport vehicle|ایچ ٹی وی",
+    "ltv": r"l[\s.]?t[\s.]?v|light transport vehicle|ایل ٹی وی",
+    "psv": r"p[\s.]?s[\s.]?v|public service vehicle|پی ایس وی",
+    "tractor": r"tractors?|ٹریکٹر",
+    "rickshaw": r"rickshaws?|رکش[ہے]",
+    "combined": r"combin(?:ed|ation)|both|dono|donon|دونوں",
+    "punjab": r"punjab|پنجاب",
+}
+VARIANTS = re.compile(
+    "|".join(rf"(?P<{term}>(?<!\w)(?:{pattern})(?!\w))"
+             for term, pattern in TERMS.items()), re.I
+)
+# Unicode presentation forms and common Arabic keyboard variants are normalized only for search.
+URDU = str.maketrans({"ي": "ی", "ك": "ک", "ى": "ی", "ة": "ہ", "ه": "ہ", "ـ": ""})
+STOP = set(
+    "a an the of to for in from and or if is are do does how what when where can i my it this that as "
+    "at on be by with could please many much need chahiye kya ki ka ke ko se mein me hai hain "
+    "kitni kitna kitne liye banwane mujhe par say ho hoga get want does کے کی کا کو پر اور ہے ہیں "
+    "کیا کتنی کتنا میں سے لیے لیے چاہئے".split()
+)
+
+
+def normalize(value):
+    value = normalized_input(value).casefold().translate(URDU)
+    value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
+    value = re.sub(r"\be[\s-]*licen[cs]e\b", " elicence ", value)
+    value = VARIANTS.sub(lambda match: f" {match.lastgroup} ", value)
+    words = tuple(word for word in re.findall(r"[^\W_]+", value) if word not in STOP)
+    return " ".join(words)
+
+
+def guess_language(query):
+    if re.search(r"[\u0600-\u06ff\ufb50-\ufdff]", query):
+        return "ur"
+    if re.search(r"\b(?:kya|kitn[aei]|chahiye|kaise|kaisay|saal|umar|batao|banwane|paisa|kaghaz|mera|meri|hain|hai)\b", query, re.I):
+        return "roman_ur"
+    return "en"

@@ -1,0 +1,6 @@
+streamlit>=1.45
+numpy
+scikit-learn
+rank-bm25
+bcrypt
+python-dotenv
